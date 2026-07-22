@@ -4,6 +4,14 @@ import { ScrollTrigger } from 'gsap/ScrollTrigger';
 
 gsap.registerPlugin(ScrollTrigger);
 
+// Helper helper to run gsap.fromTo safely only if elements exist
+const safeFromTo = (selector: string, fromVars: gsap.TweenVars, toVars: gsap.TweenVars) => {
+  const elements = document.querySelectorAll(selector);
+  if (elements.length > 0) {
+    gsap.fromTo(elements, fromVars, toVars);
+  }
+};
+
 export const useGSAPAnimations = (deps: any[] = []) => {
   const globalInitialized = useRef(false);
 
@@ -13,7 +21,7 @@ export const useGSAPAnimations = (deps: any[] = []) => {
     globalInitialized.current = true;
 
     // Animate profile card
-    gsap.fromTo(
+    safeFromTo(
       '.profile-card',
       { opacity: 0, x: -50 },
       {
@@ -26,7 +34,7 @@ export const useGSAPAnimations = (deps: any[] = []) => {
     );
 
     // Animate widgets container / tabs
-    gsap.fromTo(
+    safeFromTo(
       '.widget-animate',
       { opacity: 0, y: 40 },
       {
@@ -40,7 +48,7 @@ export const useGSAPAnimations = (deps: any[] = []) => {
     );
 
     // Animate role tags
-    gsap.fromTo(
+    safeFromTo(
       '.role-tag-animate',
       { opacity: 0, scale: 0.8 },
       {
@@ -54,7 +62,7 @@ export const useGSAPAnimations = (deps: any[] = []) => {
     );
 
     // Animate social links
-    gsap.fromTo(
+    safeFromTo(
       '.social-animate',
       { opacity: 0, x: -20 },
       {
@@ -80,64 +88,71 @@ export const useGSAPAnimations = (deps: any[] = []) => {
     };
 
     // Scroll animations for widgets in right column
-    ScrollTrigger.batch('.scroll-widget', {
-      onEnter: (elements) => {
-        gsap.fromTo(
-          elements,
-          { opacity: 0, y: 30 },
-          {
-            opacity: 1,
-            y: 0,
-            duration: 0.6,
-            stagger: 0.1,
-            ease: 'power2.out',
-            overwrite: 'auto',
-          }
-        );
-      },
-      ...batchConfig
-    });
+    if (document.querySelectorAll('.scroll-widget').length > 0) {
+      ScrollTrigger.batch('.scroll-widget', {
+        onEnter: (elements) => {
+          gsap.fromTo(
+            elements,
+            { opacity: 0, y: 30 },
+            {
+              opacity: 1,
+              y: 0,
+              duration: 0.6,
+              stagger: 0.1,
+              ease: 'power2.out',
+              overwrite: 'auto',
+            }
+          );
+        },
+        ...batchConfig
+      });
+    }
 
     // Timeline items
-    ScrollTrigger.batch('.timeline-animate', {
-      onEnter: (elements) => {
-        gsap.fromTo(
-          elements,
-          { opacity: 0, x: -30 },
-          {
-            opacity: 1,
-            x: 0,
-            duration: 0.5,
-            stagger: 0.15,
-            ease: 'power2.out',
-            overwrite: 'auto',
-          }
-        );
-      },
-      ...batchConfig
-    });
+    if (document.querySelectorAll('.timeline-animate').length > 0) {
+      ScrollTrigger.batch('.timeline-animate', {
+        onEnter: (elements) => {
+          gsap.fromTo(
+            elements,
+            { opacity: 0, x: -30 },
+            {
+              opacity: 1,
+              x: 0,
+              duration: 0.5,
+              stagger: 0.15,
+              ease: 'power2.out',
+              overwrite: 'auto',
+            }
+          );
+        },
+        ...batchConfig
+      });
+    }
 
     // Project cards
-    ScrollTrigger.batch('.project-animate', {
-      onEnter: (elements) => {
-        gsap.fromTo(
-          elements,
-          { opacity: 0, scale: 0.95 },
-          {
-            opacity: 1,
-            scale: 1,
-            duration: 0.5,
-            stagger: 0.1,
-            ease: 'power2.out',
-            overwrite: 'auto',
-          }
-        );
-      },
-      ...batchConfig
-    });
+    if (document.querySelectorAll('.project-animate').length > 0) {
+      ScrollTrigger.batch('.project-animate', {
+        onEnter: (elements) => {
+          gsap.fromTo(
+            elements,
+            { opacity: 0, scale: 0.95 },
+            {
+              opacity: 1,
+              scale: 1,
+              duration: 0.5,
+              stagger: 0.1,
+              ease: 'power2.out',
+              overwrite: 'auto',
+            }
+          );
+        },
+        ...batchConfig
+      });
+    }
 
     return () => {
       ScrollTrigger.getAll().forEach((trigger) => trigger.kill());
     };
   }, deps); // Run when deps change
 };
+

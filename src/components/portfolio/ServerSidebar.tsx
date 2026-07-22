@@ -24,7 +24,6 @@ const secondaryGroup = [
 ];
 
 export const ServerSidebar = ({ activeTab, onTabChange }: ServerSidebarProps) => {
-    const [hoveredTab, setHoveredTab] = useState<string | null>(null);
     const [isMobileOpen, setIsMobileOpen] = useState(false);
     const { playClick, playHover } = useSound();
 
@@ -61,7 +60,6 @@ export const ServerSidebar = ({ activeTab, onTabChange }: ServerSidebarProps) =>
     const renderDesktopIcon = (server: typeof primaryGroup[0], isHome: boolean = false) => {
         const Icon = server.icon;
         const isActive = (isHome && activeTab === 'board') || (!isHome && activeTab === server.id && !server.anchor);
-        const isHovered = hoveredTab === server.label;
 
         return (
             <Tooltip key={server.label} delayDuration={50}>
@@ -69,16 +67,14 @@ export const ServerSidebar = ({ activeTab, onTabChange }: ServerSidebarProps) =>
                     <div
                         className="relative group flex justify-center w-full cursor-pointer transition-all duration-300 mb-1.5"
                         onClick={() => handleTabClick(server.id, server.anchor)}
-                        onMouseEnter={() => { setHoveredTab(server.label); if (!isActive) playHover(); }}
-                        onMouseLeave={() => setHoveredTab(null)}
+                        onMouseEnter={() => { if (!isActive) playHover(); }}
                     >
-                        <div className={`absolute left-0 w-1 bg-white rounded-r-full transition-all duration-300 top-1/2 -translate-y-1/2 ${isActive ? 'h-10' : isHovered ? 'h-5' : 'h-0 opacity-0'}`} />
+                        <div className={`absolute left-0 w-1 bg-white rounded-r-full transition-all duration-300 top-1/2 -translate-y-1/2 ${isActive ? 'h-10 opacity-100' : 'h-0 opacity-0 group-hover:h-5 group-hover:opacity-100'}`} />
 
                         <div className={`flex items-center justify-center w-12 h-12 transition-all duration-300 overflow-hidden border border-transparent
                             ${isActive ? `rounded-2xl ${server.bgColor} text-white shadow-lg`
-                                : isHovered ? `rounded-2xl ${server.bgColor} text-white`
-                                    : 'rounded-[24px] text-[var(--fg-main,#dbdee1)] hover:text-white'}`}
-                            style={!isActive && !isHovered ? { backgroundColor: 'var(--bg-secondary, #2b2d31)' } : {}}
+                                : `rounded-[24px] group-hover:rounded-2xl group-hover:${server.bgColor} text-[var(--fg-main,#dbdee1)] group-hover:text-white`}`}
+                            style={!isActive ? { backgroundColor: 'var(--bg-secondary, #2b2d31)' } : {}}
                         >
                             <Icon className="w-[22px] h-[22px]" />
                         </div>
@@ -88,7 +84,7 @@ export const ServerSidebar = ({ activeTab, onTabChange }: ServerSidebarProps) =>
                         )}
                     </div>
                 </TooltipTrigger>
-                <TooltipContent side="right" sideOffset={18} className="bg-[#111214] text-white border-none shadow-xl text-sm font-bold leading-none py-2 px-3 animate-slide-right-fade">
+                <TooltipContent side="right" sideOffset={18} className="bg-[#111214] text-white border-none shadow-xl text-sm font-bold leading-none py-2 px-3 animate-slide-right-fade z-[100]">
                     <div className="absolute -left-1 top-1/2 -translate-y-1/2 w-2 h-2 bg-[#111214] rotate-45" />
                     {server.label}
                 </TooltipContent>
@@ -275,19 +271,15 @@ export const ServerSidebar = ({ activeTab, onTabChange }: ServerSidebarProps) =>
                         <TooltipTrigger asChild>
                             <div
                                 className="relative group flex justify-center w-full cursor-pointer mt-2"
-                                onMouseEnter={() => { setHoveredTab('cv'); playHover(); }}
-                                onMouseLeave={() => setHoveredTab(null)}
+                                onMouseEnter={() => playHover()}
                                 onClick={() => playClick()}
                             >
-                                <div className={`flex items-center justify-center w-12 h-12 transition-all duration-300 overflow-hidden border border-dashed hover:border-solid border-[#4f545c]
-                                    ${hoveredTab === 'cv' ? 'rounded-2xl bg-[#23a559] text-white border-transparent'
-                                        : 'rounded-[24px] bg-transparent text-[#23a559]'}`}
-                                >
+                                <div className="flex items-center justify-center w-12 h-12 transition-all duration-300 overflow-hidden border border-dashed group-hover:border-solid border-[#4f545c] rounded-[24px] group-hover:rounded-2xl bg-transparent group-hover:bg-[#23a559] text-[#23a559] group-hover:text-white group-hover:border-transparent">
                                     <Download className="w-[22px] h-[22px]" />
                                 </div>
                             </div>
                         </TooltipTrigger>
-                        <TooltipContent side="right" sideOffset={18} className="bg-[#111214] text-[#dbdee1] border-none shadow-xl text-sm font-bold leading-none py-2 px-3 animate-slide-right-fade">
+                        <TooltipContent side="right" sideOffset={18} className="bg-[#111214] text-[#dbdee1] border-none shadow-xl text-sm font-bold leading-none py-2 px-3 animate-slide-right-fade z-[100]">
                             <div className="absolute -left-1 top-1/2 -translate-y-1/2 w-2 h-2 bg-[#111214] rotate-45" />
                             Descargar CV
                         </TooltipContent>

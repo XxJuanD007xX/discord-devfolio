@@ -26,17 +26,19 @@ const Index = () => {
   useEffect(() => {
     const progressBars = document.querySelectorAll('.h-2.bg-secondary .h-full');
 
-    gsap.fromTo(
-      progressBars,
-      { width: '0%' },
-      {
-        width: (i, el) => el.style.width,
-        duration: 1.5,
-        ease: 'power3.out',
-        stagger: 0.05,
-        delay: 1.2,
-      }
-    );
+    if (progressBars.length > 0) {
+      gsap.fromTo(
+        progressBars,
+        { width: '0%' },
+        {
+          width: (i, el) => (el as HTMLElement).style.width,
+          duration: 1.5,
+          ease: 'power3.out',
+          stagger: 0.05,
+          delay: 1.2,
+        }
+      );
+    }
   }, []);
 
   return (

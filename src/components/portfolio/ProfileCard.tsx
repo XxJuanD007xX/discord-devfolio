@@ -1,7 +1,7 @@
 import { Github, Linkedin, Mail, ExternalLink, Twitter, Sparkles, Sword, Shield, Home, Download, Circle, Moon, MinusCircle } from 'lucide-react';
-import patoGif from '@/assets/pato.gif';
-import bannerImage from '@/assets/banner.gif';
-import cityImage from '@/assets/city.gif';
+import patoGif from '@/assets/pato.webp';
+import bannerImage from '@/assets/banner.webp';
+import cityImage from '@/assets/city.webp';
 import { AvatarSpeech } from './AvatarSpeech';
 import { SpotifyActivity } from './SpotifyActivity';
 import { Button } from '@/components/ui/button';
@@ -21,16 +21,13 @@ import { useState, useEffect } from 'react';
 const statuses: Array<'online' | 'idle' | 'dnd' | 'invisible'> = ['online', 'idle', 'dnd', 'invisible'];
 
 const skills = [
-  { name: 'React', color: 'bg-accent-cyan' },
-  { name: 'TypeScript', color: 'bg-accent-blue' },
-  { name: 'Node.js', color: 'bg-accent-green' },
-  { name: 'Next.js', color: 'bg-foreground' },
-  { name: 'PostgreSQL', color: 'bg-accent-blue' },
-  { name: 'MongoDB', color: 'bg-accent-green' },
-  { name: 'AWS', color: 'bg-accent-orange' },
-  { name: 'Docker', color: 'bg-accent-cyan' },
-  { name: 'GraphQL', color: 'bg-accent-pink' },
-  { name: 'Tailwind', color: 'bg-accent-cyan' },
+  { name: 'Full Stack Dev', color: 'bg-accent-cyan' },
+  { name: 'React & Next.js', color: 'bg-accent-blue' },
+  { name: 'Tailwind CSS', color: 'bg-accent-cyan' },
+  { name: 'Node.js & PHP', color: 'bg-accent-green' },
+  { name: 'AI Workflows', color: 'bg-accent-pink' },
+  { name: 'TanStack & Vite', color: 'bg-accent-yellow' },
+  { name: 'Git & Clean Code', color: 'bg-accent-purple' },
 ];
 
 const socialLinks = [
@@ -43,32 +40,6 @@ const socialLinks = [
 export const ProfileCard = () => {
   const [isAvatarHovered, setIsAvatarHovered] = useState(false);
   const [status, setStatus] = useState<'online' | 'idle' | 'dnd' | 'invisible'>('online');
-  const [clickCount, setClickCount] = useState(0);
-  const [particles, setParticles] = useState<{ id: number; x: number; y: number; emoji: string }[]>([]);
-
-  const emojis = ['🦆', '✨', '💻', '🚀', '⭐', '❤️', '🔥', '🎉'];
-
-  const handleAvatarClick = (e: React.MouseEvent) => {
-    // Generate particle
-    const rect = (e.currentTarget as HTMLElement).getBoundingClientRect();
-    const x = e.clientX - rect.left;
-    const y = e.clientY - rect.top;
-
-    const newParticle = {
-      id: Date.now(),
-      x,
-      y,
-      emoji: emojis[Math.floor(Math.random() * emojis.length)]
-    };
-
-    setParticles(prev => [...prev, newParticle]);
-    setClickCount(prev => prev + 1);
-
-    // Remove particle after animation
-    setTimeout(() => {
-      setParticles(prev => prev.filter(p => p.id !== newParticle.id));
-    }, 1000);
-  };
 
   // Cambiar status aleatoriamente cada 4-8 segundos
   useEffect(() => {
@@ -165,48 +136,15 @@ export const ProfileCard = () => {
             }}
           />
 
-          {/* Avatar PATO con efecto de animación wobble */}
+          {/* Avatar PATO */}
           <div className="relative z-10">
-            {/* Easter egg message (Outside rotating container) */}
-            {clickCount >= 10 && (
-              <div className="absolute -top-14 left-1/2 -translate-x-1/2 bg-[var(--primary)] text-white text-[12px] font-bold px-3 py-1.5 rounded-xl shadow-2xl whitespace-nowrap animate-bounce pointer-events-none z-[60] flex items-center gap-1.5 border border-white/20">
-                <Sparkles className="w-3.5 h-3.5" />
-                <span>¡Nivel Secreto Desbloqueado!</span>
-                <span className="text-sm">🦆</span>
-                <div className="absolute -bottom-1.5 left-1/2 -translate-x-1/2 w-3 h-3 bg-[var(--primary)] border-b border-r border-white/20 rotate-45 rounded-sm" />
-              </div>
-            )}
-
-            <div
-              className="p-1.5 bg-[var(--bg-secondary,#2b2d31)] rounded-full cursor-pointer relative"
-              onClick={handleAvatarClick}
-              style={{
-                transform: clickCount > 10 ? `scale(${Math.min(1 + (clickCount - 10) * 0.02, 1.3)}) rotate(${clickCount * 5}deg)` : 'none',
-                transition: 'transform 0.2s cubic-bezier(0.175, 0.885, 0.32, 1.275)'
-              }}
-            >
+            <div className="p-1.5 bg-[var(--bg-secondary,#2b2d31)] rounded-full relative">
               <img
                 src={patoGif}
                 alt="Pato Avatar"
-                className={`avatar relative z-10 transition-all duration-300 w-24 h-24 object-cover rounded-full ${isAvatarHovered ? 'scale-105' : ''} ${clickCount > 0 ? 'animate-pop-reaction' : ''}`}
+                className={`avatar relative z-10 transition-all duration-300 w-24 h-24 object-cover rounded-full ${isAvatarHovered ? 'scale-105' : ''}`}
                 style={{ borderColor: 'var(--bg-secondary, #2b2d31)' }}
               />
-
-              {/* Particles */}
-              {particles.map(p => (
-                <div
-                  key={p.id}
-                  className="absolute pointer-events-none text-xl z-50 animate-particle-float"
-                  style={{
-                    left: p.x,
-                    top: p.y,
-                    transform: `translate(-50%, -50%) rotate(${Math.random() * 60 - 30}deg)`,
-                    textShadow: '0 2px 10px rgba(0,0,0,0.5)'
-                  }}
-                >
-                  {p.emoji}
-                </div>
-              ))}
             </div>
           </div>
 
@@ -299,9 +237,9 @@ export const ProfileCard = () => {
             Sobre mí
           </h3>
           <p className="text-sm text-secondary-foreground leading-relaxed font-bold">
-            Desarrollador Full Stack apasionado con +5 años de experiencia creando aplicaciones web
-            escalables y experiencias de usuario excepcionales. Especializado en React, Node.js y
-            arquitecturas cloud.
+            Desarrollador Full Stack con 4 años de experiencia. Evolucioné desde PHP y SQL hacia
+            el ecosistema moderno con React, Next.js y Tailwind CSS, optimizando mi flujo de trabajo
+            mediante Inteligencia Artificial y herramientas de vanguardia.
           </p>
         </div>
 
