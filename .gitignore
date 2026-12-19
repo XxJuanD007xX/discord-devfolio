@@ -22,3 +22,11 @@ dist-ssr
 *.njsproj
 *.sln
 *.sw?
+
+# Local AI agent skills & tooling
+.agent/
+.agents/
+skills-lock.json
+
+# Obsidian local workspace & state
+Portafolio_obs/.obsidian/

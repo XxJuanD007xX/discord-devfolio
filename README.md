@@ -1,73 +1,36 @@
-# Welcome to your Lovable project
+# Discord DevFolio — Juan Diego Sierra Moreno
 
-## Project info
+Portafolio Full Stack interactivo inspirado en la interfaz de escritorio de **Discord**, construido con React, TypeScript, Vite, Tailwind CSS, GSAP y Lenis.
 
-**URL**: https://lovable.dev/projects/REPLACE_WITH_PROJECT_ID
+## Características principales
 
-## How can I edit this code?
+- **Diseño estilo Discord**: Rail de servidores sticky en desktop, barra superior + drawer en móvil, tarjeta de perfil con follow-sticky, presencia interactiva, actividad de Spotify y canales tipo chat (`#contacto` y `#mis-hobbies`).
+- **9 Paletas de colores dinámicas**: Selector flotante con persistencia en `localStorage`, boot script anti-FOUC y contraste WCAG AA en botones.
+- **Stack & Workflow interactivo**: Catálogo filtrable por categorías con iconos vectoriales (`BrandIcons`) y tooltips accesibles.
+- **Animaciones fluidas y accesibles**: GSAP + ScrollTrigger + Lenis con soporte completo para `prefers-reduced-motion` y efectos hover aislados a punteros finos.
+- **Rendimiento optimizado**: Lazy loading de pestañas secundarias (`React.lazy`), imágenes WebP optimizadas y audio procedural vía Web Audio API sin archivos externos.
 
-There are several ways of editing your application.
+## Stack Tecnológico
 
-**Use Lovable**
+- **Frontend**: React 18, TypeScript (strict), React Router 6, Tailwind CSS 3, Radix UI, Lucide Icons, Sonner
+- **Animaciones y Scroll**: GSAP 3 (`ScrollTrigger`), Lenis
+- **Build & Calidad**: Vite 7 (SWC), ESLint 9, Vitest + Testing Library
 
-Simply visit the [Lovable Project](https://lovable.dev/projects/REPLACE_WITH_PROJECT_ID) and start prompting.
+## Comandos
 
-Changes made via Lovable will be committed automatically to this repo.
-
-**Use your preferred IDE**
-
-If you want to work locally using your own IDE, you can clone this repo and push changes. Pushed changes will also be reflected in Lovable.
-
-The only requirement is having Node.js & npm installed - [install with nvm](https://github.com/nvm-sh/nvm#installing-and-updating)
-
-Follow these steps:
-
-```sh
-# Step 1: Clone the repository using the project's Git URL.
-git clone <YOUR_GIT_URL>
-
-# Step 2: Navigate to the project directory.
-cd <YOUR_PROJECT_NAME>
-
-# Step 3: Install the necessary dependencies.
-npm i
-
-# Step 4: Start the development server with auto-reloading and an instant preview.
-npm run dev
+```bash
+npm install        # Instalar dependencias
+npm run dev        # Servidor local en http://localhost:8080
+npm run typecheck  # Verificación estricta de TypeScript
+npm run lint       # Linter ESLint
+npm run test       # Suite de pruebas Vitest
+npm run build      # Build de producción en dist/
 ```
 
-**Edit a file directly in GitHub**
+## Personalización rápida
 
-- Navigate to the desired file(s).
-- Click the "Edit" button (pencil icon) at the top right of the file view.
-- Make your changes and commit the changes.
-
-**Use GitHub Codespaces**
-
-- Navigate to the main page of your repository.
-- Click on the "Code" button (green button) near the top right.
-- Select the "Codespaces" tab.
-- Click on "New codespace" to launch a new Codespace environment.
-- Edit files directly within the Codespace and commit and push your changes once you're done.
-
-## What technologies are used for this project?
-
-This project is built with:
-
-- Vite
-- TypeScript
-- React
-- shadcn-ui
-- Tailwind CSS
-
-## How can I deploy this project?
-
-Simply open [Lovable](https://lovable.dev/projects/REPLACE_WITH_PROJECT_ID) and click on Share -> Publish.
-
-## Can I connect a custom domain to my Lovable project?
-
-Yes, you can!
-
-To connect a domain, navigate to Project > Settings > Domains and click Connect Domain.
-
-Read more here: [Setting up a custom domain](https://docs.lovable.dev/features/custom-domain#custom-domain)
+- **Datos del perfil, proyectos, experiencia, educación y playlist**: editar [src/data/portfolio.ts](src/data/portfolio.ts).
+- **Paletas de colores**: editar [src/data/palettes.ts](src/data/palettes.ts).
+- **CV en PDF**: colocar tu archivo en `public/cv-juan-diego.pdf`.
+- **Correo real (EmailJS)**: activar el bloque de EmailJS en `src/components/portfolio/ContactWidget.tsx` con variables `VITE_EMAILJS_*` en `.env`.
+- **Documentación completa**: consultar la bóveda de Obsidian en `Portafolio_obs/`.

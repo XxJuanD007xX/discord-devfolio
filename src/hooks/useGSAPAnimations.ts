@@ -4,155 +4,170 @@ import { ScrollTrigger } from 'gsap/ScrollTrigger';
 
 gsap.registerPlugin(ScrollTrigger);
 
-// Helper helper to run gsap.fromTo safely only if elements exist
-const safeFromTo = (selector: string, fromVars: gsap.TweenVars, toVars: gsap.TweenVars) => {
+const prefersReducedMotion = (): boolean =>
+  typeof window !== 'undefined' &&
+  window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+const safeFromTo = (
+  selector: string,
+  fromVars: gsap.TweenVars,
+  toVars: gsap.TweenVars
+) => {
   const elements = document.querySelectorAll(selector);
   if (elements.length > 0) {
     gsap.fromTo(elements, fromVars, toVars);
   }
 };
 
-export const useGSAPAnimations = (deps: any[] = []) => {
+export const useGSAPAnimations = (activeTab: string) => {
   const globalInitialized = useRef(false);
 
-  // Global initial animations (Sidebar, Profile, etc.) - Run ONCE
+  // Secuencia inicial única: snappy (<= 550ms total), respetando reduced-motion
   useEffect(() => {
     if (globalInitialized.current) return;
     globalInitialized.current = true;
 
-    // Animate profile card
-    safeFromTo(
-      '.profile-card',
-      { opacity: 0, x: -50 },
-      {
-        opacity: 1,
-        x: 0,
-        duration: 0.8,
-        ease: 'power3.out',
-        delay: 0.2,
-      }
-    );
+    if (prefersReducedMotion()) return;
 
-    // Animate widgets container / tabs
-    safeFromTo(
-      '.widget-animate',
-      { opacity: 0, y: 40 },
-      {
-        opacity: 1,
-        y: 0,
-        duration: 0.6,
-        stagger: 0.15,
-        ease: 'power3.out',
-        delay: 0.4,
-      }
-    );
+    const ctx = gsap.context(() => {
+      safeFromTo(
+        '.profile-card',
+        { opacity: 0, x: -20 },
+        {
+          opacity: 1,
+          x: 0,
+          duration: 0.45,
+          ease: 'power3.out',
+          delay: 0.04,
+          clearProps: 'transform',
+        }
+      );
 
-    // Animate role tags
-    safeFromTo(
-      '.role-tag-animate',
-      { opacity: 0, scale: 0.8 },
-      {
-        opacity: 1,
-        scale: 1,
-        duration: 0.4,
-        stagger: 0.05,
-        ease: 'back.out(1.7)',
-        delay: 0.8,
-      }
-    );
+      safeFromTo(
+        '.widget-animate',
+        { opacity: 0, y: 18 },
+        {
+          opacity: 1,
+          y: 0,
+          duration: 0.4,
+          stagger: 0.07,
+          ease: 'power3.out',
+          delay: 0.08,
+          clearProps: 'transform',
+        }
+      );
 
-    // Animate social links
-    safeFromTo(
-      '.social-animate',
-      { opacity: 0, x: -20 },
-      {
-        opacity: 1,
-        x: 0,
-        duration: 0.4,
-        stagger: 0.1,
-        ease: 'power2.out',
-        delay: 1,
-      }
-    );
-  }, []); // Empty deps = run once
+      safeFromTo(
+        '.role-tag-animate',
+        { opacity: 0, scale: 0.92 },
+        {
+          opacity: 1,
+          scale: 1,
+          duration: 0.28,
+          stagger: 0.03,
+          ease: 'power3.out',
+          delay: 0.2,
+          clearProps: 'transform',
+        }
+      );
 
-  // Dynamic Content Animations - Run on deps change (tabs)
+      safeFromTo(
+        '.social-animate',
+        { opacity: 0, x: -10 },
+        {
+          opacity: 1,
+          x: 0,
+          duration: 0.3,
+          stagger: 0.05,
+          ease: 'power2.out',
+          delay: 0.26,
+          clearProps: 'transform',
+        }
+      );
+    });
+
+    return () => ctx.revert();
+  }, []);
+
+  // Animaciones de scroll al cambiar de pestaña
   useEffect(() => {
-    // Kill previous ScrollTriggers to avoid duplicates/memory leaks
-    ScrollTrigger.getAll().forEach((trigger) => trigger.kill());
-    ScrollTrigger.refresh();
+    if (prefersReducedMotion()) return;
 
-    const batchConfig = {
-      once: true,
-      start: 'top 85%',
-    };
+    const ctx = gsap.context(() => {
+      const batchConfig = {
+        once: true,
+        start: 'top 90%',
+      };
 
-    // Scroll animations for widgets in right column
-    if (document.querySelectorAll('.scroll-widget').length > 0) {
-      ScrollTrigger.batch('.scroll-widget', {
-        onEnter: (elements) => {
-          gsap.fromTo(
-            elements,
-            { opacity: 0, y: 30 },
-            {
-              opacity: 1,
-              y: 0,
-              duration: 0.6,
-              stagger: 0.1,
-              ease: 'power2.out',
-              overwrite: 'auto',
-            }
-          );
-        },
-        ...batchConfig
-      });
-    }
+      if (document.querySelectorAll('.scroll-widget').length > 0) {
+        ScrollTrigger.batch('.scroll-widget', {
+          onEnter: (elements) => {
+            gsap.fromTo(
+              elements,
+              { opacity: 0, y: 18 },
+              {
+                opacity: 1,
+                y: 0,
+                duration: 0.42,
+                stagger: 0.07,
+                ease: 'power3.out',
+                overwrite: 'auto',
+                clearProps: 'transform',
+              }
+            );
+          },
+          ...batchConfig,
+        });
+      }
 
-    // Timeline items
-    if (document.querySelectorAll('.timeline-animate').length > 0) {
-      ScrollTrigger.batch('.timeline-animate', {
-        onEnter: (elements) => {
-          gsap.fromTo(
-            elements,
-            { opacity: 0, x: -30 },
-            {
-              opacity: 1,
-              x: 0,
-              duration: 0.5,
-              stagger: 0.15,
-              ease: 'power2.out',
-              overwrite: 'auto',
-            }
-          );
-        },
-        ...batchConfig
-      });
-    }
+      if (document.querySelectorAll('.timeline-animate').length > 0) {
+        ScrollTrigger.batch('.timeline-animate', {
+          onEnter: (elements) => {
+            gsap.fromTo(
+              elements,
+              { opacity: 0, x: -16 },
+              {
+                opacity: 1,
+                x: 0,
+                duration: 0.35,
+                stagger: 0.08,
+                ease: 'power3.out',
+                overwrite: 'auto',
+                clearProps: 'transform',
+              }
+            );
+          },
+          ...batchConfig,
+        });
+      }
 
-    // Project cards
-    if (document.querySelectorAll('.project-animate').length > 0) {
-      ScrollTrigger.batch('.project-animate', {
-        onEnter: (elements) => {
-          gsap.fromTo(
-            elements,
-            { opacity: 0, scale: 0.95 },
-            {
-              opacity: 1,
-              scale: 1,
-              duration: 0.5,
-              stagger: 0.1,
-              ease: 'power2.out',
-              overwrite: 'auto',
-            }
-          );
-        },
-        ...batchConfig
-      });
-    }
+      if (document.querySelectorAll('.project-animate').length > 0) {
+        ScrollTrigger.batch('.project-animate', {
+          onEnter: (elements) => {
+            gsap.fromTo(
+              elements,
+              { opacity: 0, scale: 0.97, y: 12 },
+              {
+                opacity: 1,
+                scale: 1,
+                y: 0,
+                duration: 0.38,
+                stagger: 0.07,
+                ease: 'power3.out',
+                overwrite: 'auto',
+                clearProps: 'transform',
+              }
+            );
+          },
+          ...batchConfig,
+        });
+      }
+
+      ScrollTrigger.refresh();
+    });
 
     return () => {
-      ScrollTrigger.getAll().forEach((trigger) => trigger.kill());
+      ctx.revert();
     };
-  }, deps); // Run when deps change
+  }, [activeTab]);
 };
-

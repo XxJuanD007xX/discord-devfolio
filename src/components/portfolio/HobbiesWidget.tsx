@@ -1,10 +1,31 @@
-import { Gamepad2, Music, BookOpen, Coffee, Bot, Tv, Smile, Send, Hash, ShieldCheck, Sparkles, UserCheck } from 'lucide-react';
-import { useEffect, useRef, useState } from 'react';
-import gsap from 'gsap';
+import {
+  Gamepad2,
+  Music,
+  BookOpen,
+  Coffee,
+  Bot,
+  Tv,
+  SmilePlus,
+  Send,
+  Hash,
+  ShieldCheck,
+  Sparkles,
+  UserCheck,
+  type LucideIcon,
+} from 'lucide-react';
+import { useState } from 'react';
 import patoGif from '@/assets/pato.webp';
+import { useSound } from '@/hooks/useSound';
+
+interface HobbyReaction {
+  emoji: string;
+  count: number;
+  reacted: boolean;
+}
 
 interface HobbyMessage {
-  icon: any;
+  id: string;
+  icon: LucideIcon;
   user: string;
   roleBadge?: string;
   roleColor?: string;
@@ -13,353 +34,424 @@ interface HobbyMessage {
   message: string;
   time: string;
   color: string;
-  image?: string;
-  reactions: { emoji: string; count: number }[];
+  reactions: HobbyReaction[];
 }
 
 const initialHobbies: HobbyMessage[] = [
   {
+    id: 'hobby-xbox',
     icon: Gamepad2,
     user: 'Juan Diego',
     isOwner: true,
     roleBadge: 'GAMER / XBOX',
-    roleColor: 'bg-[#107C41]', // Xbox Green
-    message: '¡Gran fan de Xbox! 🎮 Me apasionan los shooters competitivos 🎯 y los RPGs profundos con historias envolventes 🗡️✨',
+    roleColor: 'bg-[#107C41] text-white',
+    message:
+      '¡Gran fan de Xbox! Me apasionan los shooters competitivos y los RPGs profundos con historias envolventes.',
     time: 'Hoy a las 14:32',
     color: 'text-accent-green',
     reactions: [
-      { emoji: '🎮', count: 28 },
-      { emoji: '🔥', count: 16 },
-      { emoji: '🎯', count: 9 },
-      { emoji: '🗡️', count: 7 },
+      { emoji: '🎮', count: 28, reacted: false },
+      { emoji: '🔥', count: 16, reacted: true },
+      { emoji: '🎯', count: 9, reacted: false },
+      { emoji: '🗡️', count: 7, reacted: false },
     ],
   },
   {
+    id: 'hobby-music',
     icon: Music,
     user: 'Rock & Pop Bot',
     isBot: true,
     roleBadge: 'MUSIC BOT',
-    roleColor: 'bg-[#eb459e]',
-    message: 'Soundtrack diario 🎧: Baladas de rock legendarias 🎸 (Metallica, Aerosmith, Scorpions, Bon Jovi, Skid Row, Guns N\' Roses 🤘) combinadas con el estilo de Bruno Mars, The Weeknd y Coldplay 🎤✨',
+    roleColor: 'bg-[#d63384] text-white',
+    message:
+      "Soundtrack diario: Baladas de rock legendarias (Metallica, Aerosmith, Scorpions, Bon Jovi, Skid Row, Guns N' Roses) combinadas con el estilo de Bruno Mars, The Weeknd y Coldplay.",
     time: 'Hoy a las 14:35',
     color: 'text-accent-pink',
     reactions: [
-      { emoji: '🎸', count: 32 },
-      { emoji: '🤘', count: 21 },
-      { emoji: '🎵', count: 18 },
-      { emoji: '✨', count: 12 },
+      { emoji: '🎸', count: 32, reacted: true },
+      { emoji: '🤘', count: 21, reacted: false },
+      { emoji: '🎵', count: 18, reacted: false },
     ],
   },
   {
+    id: 'hobby-books',
     icon: BookOpen,
     user: 'Juan Diego',
     isOwner: true,
     roleBadge: 'READER',
-    roleColor: 'bg-[#7C3AED]',
-    message: 'Gran admirador de la literatura de H. P. Lovecraft 📚. El terror cósmico, los mitos de Cthulhu y sus misterios son una increíble fuente de inspiración 🌌🦑',
+    roleColor: 'bg-[#7C3AED] text-white',
+    message:
+      'Gran admirador de la literatura de H. P. Lovecraft. El terror cósmico, los mitos de Cthulhu y sus misterios son una increíble fuente de inspiración.',
     time: 'Hoy a las 14:38',
     color: 'text-accent-purple',
     reactions: [
-      { emoji: '📖', count: 19 },
-      { emoji: '🦑', count: 14 },
-      { emoji: '🌌', count: 10 },
-      { emoji: '📜', count: 6 },
+      { emoji: '📖', count: 19, reacted: false },
+      { emoji: '🦑', count: 14, reacted: false },
+      { emoji: '🌌', count: 10, reacted: false },
     ],
   },
   {
+    id: 'hobby-coffee',
     icon: Coffee,
     user: 'CoffeeMaster',
     isBot: true,
     roleBadge: 'BARISTA',
-    roleColor: 'bg-[#d97706]',
-    message: 'Adicto al café ☕. El combustible indiscutible ⚡ para cada sesión intensa de código, debug y resolución de problemas 💻.',
+    roleColor: 'bg-[#c26d06] text-white',
+    message:
+      'Adicto al café. El combustible indiscutible para cada sesión intensa de código, debug y resolución de problemas.',
     time: 'Hoy a las 14:42',
     color: 'text-accent-orange',
     reactions: [
-      { emoji: '☕', count: 42 },
-      { emoji: '❤️', count: 25 },
-      { emoji: '⚡', count: 17 },
-      { emoji: '🔥', count: 14 },
+      { emoji: '☕', count: 42, reacted: true },
+      { emoji: '❤️', count: 25, reacted: false },
+      { emoji: '⚡', count: 17, reacted: false },
     ],
   },
   {
+    id: 'hobby-ai',
     icon: Bot,
     user: 'DevWumpus',
     isBot: true,
     roleBadge: 'AI BOT',
-    roleColor: 'bg-[#5865F2]',
-    message: 'Experimentar con nuevos modelos de IA autónomos 🤖 y construir micro-herramientas los fines de semana 🛠️🚀',
+    roleColor: 'bg-[#5865F2] text-white',
+    message:
+      'Experimentar con nuevos modelos de IA autónomos y construir micro-herramientas los fines de semana.',
     time: 'Hoy a las 14:48',
     color: 'text-accent-blue',
     reactions: [
-      { emoji: '🤖', count: 31 },
-      { emoji: '💻', count: 18 },
-      { emoji: '🚀', count: 15 },
-      { emoji: '🛠️', count: 9 },
+      { emoji: '🤖', count: 31, reacted: false },
+      { emoji: '💻', count: 18, reacted: false },
+      { emoji: '🚀', count: 15, reacted: true },
     ],
   },
   {
+    id: 'hobby-series',
     icon: Tv,
     user: 'Juan Diego',
     isOwner: true,
     roleBadge: 'STREAMING',
-    roleColor: 'bg-[#00c2a8]',
-    message: 'En mis momentos de descanso disfruto maratonear buenas series 🎬 en Disney+, Netflix, Prime Video y HBO Max 📺🍿',
+    roleColor: 'bg-[#008f7a] text-white',
+    message:
+      'En mis momentos de descanso disfruto maratonear buenas series en Disney+, Netflix, Prime Video y HBO Max.',
     time: 'Hoy a las 15:05',
     color: 'text-accent-cyan',
     reactions: [
-      { emoji: '🍿', count: 23 },
-      { emoji: '📺', count: 18 },
-      { emoji: '🎬', count: 12 },
-      { emoji: '⭐', count: 8 },
+      { emoji: '🍿', count: 23, reacted: false },
+      { emoji: '📺', count: 18, reacted: false },
+      { emoji: '🎬', count: 12, reacted: false },
     ],
   },
 ];
 
+const QUICK_ADD_EMOJIS = ['🔥', '👏', '✨', '❤️'];
+
 export const HobbiesWidget = () => {
-  const containerRef = useRef<HTMLDivElement>(null);
   const [messagesList, setMessagesList] = useState<HobbyMessage[]>(initialHobbies);
-  const [visibleMessages, setVisibleMessages] = useState<number[]>([]);
   const [inputText, setInputText] = useState('');
+  const [openPickerId, setOpenPickerId] = useState<string | null>(null);
+  const { playClick, playHover } = useSound();
 
-  useEffect(() => {
-    // Animate messages appearing smoothly
-    messagesList.forEach((_, index) => {
-      setTimeout(() => {
-        setVisibleMessages(prev => [...new Set([...prev, index])]);
-      }, index * 250);
-    });
-  }, [messagesList.length]);
-
-  useEffect(() => {
-    if (containerRef.current) {
-      const messages = containerRef.current.querySelectorAll('.chat-message-animate');
-
-      gsap.set(messages, { autoAlpha: 0, y: 15, scale: 0.98 });
-
-      messages.forEach((msg, index) => {
-        if (visibleMessages.includes(index)) {
-          gsap.to(msg, {
-            autoAlpha: 1,
-            y: 0,
-            scale: 1,
-            duration: 0.4,
-            ease: 'back.out(1.2)',
-            overwrite: 'auto'
-          });
+  const toggleReaction = (messageId: string, emoji: string) => {
+    playClick();
+    setMessagesList((prev) =>
+      prev.map((msg) => {
+        if (msg.id !== messageId) return msg;
+        const exists = msg.reactions.some((r) => r.emoji === emoji);
+        if (exists) {
+          return {
+            ...msg,
+            reactions: msg.reactions.map((r) =>
+              r.emoji === emoji
+                ? { ...r, reacted: !r.reacted, count: r.reacted ? r.count - 1 : r.count + 1 }
+                : r
+            ),
+          };
         }
-      });
-    }
-  }, [visibleMessages]);
+        return {
+          ...msg,
+          reactions: [...msg.reactions, { emoji, count: 1, reacted: true }],
+        };
+      })
+    );
+    setOpenPickerId(null);
+  };
 
   const handleSendMessage = (e: React.FormEvent) => {
     e.preventDefault();
     if (!inputText.trim()) return;
 
+    playClick();
     const newMessage: HobbyMessage = {
+      id: `visitor-${Date.now()}`,
       icon: Sparkles,
       user: 'Tú (Visitante)',
       roleBadge: 'COMMUNITY',
-      roleColor: 'bg-[#00c2a8]',
+      roleColor: 'bg-primary text-primary-foreground',
       message: inputText.trim(),
       time: 'Justo ahora',
-      color: 'text-accent-cyan',
-      reactions: [{ emoji: '👋', count: 1 }],
+      color: 'text-primary',
+      reactions: [{ emoji: '👋', count: 1, reacted: true }],
     };
 
-    setMessagesList(prev => [...prev, newMessage]);
+    setMessagesList((prev) => [...prev, newMessage]);
     setInputText('');
   };
 
   return (
     <div className="widget scroll-widget space-y-4">
       {/* Channel Header bar */}
-      <div className="flex items-center justify-between pb-3 mb-2 border-b border-border">
-        <div className="flex items-center gap-2">
-          <Hash className="w-5 h-5 text-muted-foreground" />
-          <span className="font-bold text-foreground text-base">mis-hobbies</span>
-          <div className="h-4 w-px bg-border mx-1" />
-          <span className="text-xs text-muted-foreground hidden sm:inline">
+      <div className="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-border/70">
+        <div className="flex items-center gap-2 min-w-0">
+          <Hash className="w-5 h-5 text-muted-foreground shrink-0" aria-hidden="true" />
+          <h2 className="font-bold text-foreground text-base">mis-hobbies</h2>
+          <div className="h-4 w-px bg-border mx-1 hidden sm:block" aria-hidden="true" />
+          <span className="text-xs text-muted-foreground hidden sm:inline truncate">
             Canal oficial de pasatiempos e intereses de Juan Diego
           </span>
         </div>
-        <div className="flex items-center gap-1.5 text-xs text-muted-foreground font-mono bg-secondary/50 px-2 py-1 rounded-md">
-          <UserCheck className="w-3.5 h-3.5 text-accent-green" />
+        <div
+          className="flex items-center gap-1.5 text-xs text-muted-foreground font-mono px-2.5 py-1 rounded-md border border-border/50"
+          style={{ backgroundColor: 'var(--bg-main)' }}
+        >
+          <UserCheck className="w-3.5 h-3.5 text-accent-green" aria-hidden="true" />
           <span>8 Miembros</span>
         </div>
       </div>
 
-      {/* Discord Welcome Banner */}
-      <div className="p-4 rounded-xl bg-secondary/40 border border-white/5 flex items-start gap-3">
-        <div className="w-12 h-12 rounded-2xl bg-[#5865F2]/20 flex items-center justify-center shrink-0">
-          <Hash className="w-7 h-7 text-[#5865F2]" />
+      {/* Welcome Banner — palette-aware */}
+      <div
+        className="p-4 rounded-xl border border-border/50 flex items-start gap-3"
+        style={{ backgroundColor: 'var(--bg-main)' }}
+      >
+        <div className="w-11 h-11 rounded-2xl bg-primary/15 flex items-center justify-center shrink-0">
+          <Hash className="w-6 h-6 text-primary" aria-hidden="true" />
         </div>
         <div>
-          <h2 className="text-lg font-bold text-foreground flex items-center gap-2">
+          <h3 className="text-base sm:text-lg font-bold text-foreground">
             ¡Bienvenido a #mis-hobbies!
-          </h2>
-          <p className="text-xs text-muted-foreground leading-relaxed mt-0.5">
-            Este es el inicio del canal <span className="font-bold text-foreground">#mis-hobbies</span>. Aquí comparto las actividades, pasiones y proyectos personales que desarrollo en mi tiempo libre.
+          </h3>
+          <p className="text-xs sm:text-sm text-muted-foreground leading-relaxed mt-0.5">
+            Este es el inicio del canal{' '}
+            <span className="font-semibold text-foreground">#mis-hobbies</span>. Aquí
+            comparto las actividades, pasiones y gustos que disfruto en mi tiempo libre.
           </p>
         </div>
       </div>
 
-      {/* Chat Messages */}
-      <div ref={containerRef} className="space-y-3">
-        {messagesList.map((hobby, index) => {
-          const isRightSide = hobby.isOwner || hobby.user.includes('Tú');
+      {/* Chat Messages — clean CSS entrance without resetting prior messages */}
+      <div className="space-y-3">
+        {messagesList.map((hobby) => {
+          const isRightSide = Boolean(hobby.isOwner || hobby.user.includes('Tú'));
+          const Icon = hobby.icon;
 
           return (
             <div
-              key={index}
-              className={`chat-message-animate group flex gap-3.5 px-3.5 py-3 hover:bg-[#2e3035]/60 transition-all duration-200 relative opacity-0 rounded-xl border border-transparent hover:border-white/5 ${
+              key={hobby.id}
+              className={`animate-message-appear group flex gap-3 px-3 py-2.5 rounded-xl border border-transparent hover:border-border/60 hover:bg-[var(--bg-main)]/55 transition-colors duration-150 relative ${
                 isRightSide ? 'flex-row-reverse text-right' : 'flex-row text-left'
               }`}
             >
-              {/* Avatar con contorno circular perfecto y resaltado */}
+              {/* Animated pato avatar (cached 260KB optimized WebP from ProfileCard) */}
               <div className="relative shrink-0 w-10 h-10 mt-0.5">
-                <div className="w-full h-full rounded-full overflow-hidden bg-secondary ring-2 ring-white/10 group-hover:ring-[#5865F2]/60 transition-all shadow-md">
-                  <img src={patoGif} alt={hobby.user} className="w-full h-full object-cover" />
+                <div className="w-full h-full rounded-full overflow-hidden bg-secondary ring-2 ring-border/70">
+                  <img
+                    src={patoGif}
+                    alt={hobby.user}
+                    width={40}
+                    height={40}
+                    decoding="async"
+                    className="w-full h-full object-cover"
+                  />
                 </div>
-                {/* Badge del icono circular con borde nítido e iluminado */}
                 <div
                   className={`absolute -bottom-1 ${
                     isRightSide ? '-left-1' : '-right-1'
-                  } w-5 h-5 rounded-full bg-[#1e1f22] flex items-center justify-center ring-[2.5px] ring-[#2b2d31] z-10 shadow-lg border border-white/10`}
+                  } w-5 h-5 rounded-full flex items-center justify-center z-10 border border-border/60`}
+                  style={{
+                    backgroundColor: 'var(--bg-main)',
+                    boxShadow: '0 0 0 2px var(--bg-secondary)',
+                  }}
                 >
-                  <hobby.icon className={`w-3 h-3 ${hobby.color}`} />
+                  <Icon className={`w-3 h-3 ${hobby.color}`} aria-hidden="true" />
                 </div>
               </div>
 
-              {/* Message Content Bubble */}
-              <div className={`flex-1 min-w-0 max-w-[85%] ${isRightSide ? 'items-end' : 'items-start'}`}>
-                {/* Header info */}
-                <div className={`flex items-center gap-2 mb-1 flex-wrap ${isRightSide ? 'justify-end' : 'justify-start'}`}>
-                  <span className="font-semibold text-sm text-foreground hover:underline cursor-pointer">
+              {/* Message Bubble */}
+              <div className={`flex-1 min-w-0 max-w-[88%] ${isRightSide ? 'items-end' : 'items-start'}`}>
+                <div
+                  className={`flex items-center gap-2 mb-1 flex-wrap ${
+                    isRightSide ? 'justify-end' : 'justify-start'
+                  }`}
+                >
+                  <span className="font-semibold text-sm text-foreground">
                     {hobby.user}
                   </span>
 
-                  {/* Discord Role Badge */}
                   {hobby.roleBadge && (
                     <span
-                      className={`text-[9px] font-extrabold px-1.5 py-0.2 rounded text-white ${
-                        hobby.roleColor || 'bg-[#5865F2]'
-                      } uppercase tracking-wider flex items-center gap-0.5 shadow-sm`}
+                      className={`text-[10px] font-bold px-1.5 py-0.5 rounded uppercase tracking-wider inline-flex items-center gap-1 leading-none ${
+                        hobby.roleColor ?? 'bg-primary text-primary-foreground'
+                      }`}
                     >
-                      {hobby.isOwner && <ShieldCheck className="w-2.5 h-2.5" />}
-                      {hobby.isBot && <Bot className="w-2.5 h-2.5" />}
+                      {hobby.isOwner && <ShieldCheck className="w-2.5 h-2.5" aria-hidden="true" />}
+                      {hobby.isBot && <Bot className="w-2.5 h-2.5" aria-hidden="true" />}
                       {hobby.roleBadge}
                     </span>
                   )}
 
-                  <span className="text-[11px] text-muted-foreground font-medium">{hobby.time}</span>
+                  <span className="text-xs text-muted-foreground">{hobby.time}</span>
                 </div>
 
-                {/* Message Box */}
+                {/* Bubble surface reacts to active palette */}
                 <div
-                  className={`inline-block p-3 rounded-2xl text-[14px] leading-relaxed shadow-md border ${
-                    isRightSide
-                      ? 'bg-[#5865F2]/15 text-[#dbdee1] border-[#5865F2]/30 rounded-tr-none'
-                      : 'bg-[#2b2d31]/90 text-[#dbdee1] border-white/5 rounded-tl-none'
+                  className={`inline-block p-3 rounded-2xl text-sm leading-relaxed border text-foreground ${
+                    isRightSide ? 'rounded-tr-sm' : 'rounded-tl-sm'
                   }`}
+                  style={
+                    isRightSide
+                      ? {
+                          backgroundColor: 'hsl(var(--primary) / 0.14)',
+                          borderColor: 'hsl(var(--primary) / 0.35)',
+                        }
+                      : {
+                          backgroundColor: 'var(--bg-main)',
+                          borderColor: 'color-mix(in srgb, var(--border-palette) 60%, transparent)',
+                        }
+                  }
                 >
                   <p>{hobby.message}</p>
-
-                  {/* Optional Image Attachment */}
-                  {hobby.image && (
-                    <div className="mt-2.5 max-w-[360px] rounded-xl overflow-hidden border border-[#1e1f22] hover:border-[#5865f2]/50 transition-colors shadow-lg">
-                      <img
-                        src={hobby.image}
-                        alt="Chat attachment"
-                        className="w-full h-auto object-cover cursor-pointer hover:opacity-95 transition-opacity"
-                        loading="lazy"
-                      />
-                    </div>
-                  )}
                 </div>
 
-                {/* Reactions */}
-                <div className={`flex flex-wrap gap-1.5 mt-2 ${isRightSide ? 'justify-end' : 'justify-start'}`}>
-                  {hobby.reactions.map((reaction, rIndex) => (
+                {/* Interactive Reactions + Touch-accessible Add Button */}
+                <div
+                  className={`relative flex flex-wrap items-center gap-1.5 mt-2 ${
+                    isRightSide ? 'justify-end' : 'justify-start'
+                  }`}
+                >
+                  {hobby.reactions.map((reaction) => (
                     <button
-                      key={rIndex}
-                      onClick={(e) => {
-                        const el = e.currentTarget;
-                        el.classList.add('animate-pop-reaction');
-                        gsap.to(el, {
-                          scale: 1.25,
-                          duration: 0.15,
-                          yoyo: true,
-                          repeat: 1,
-                          ease: 'back.out(2)',
-                        });
-                        setTimeout(() => el.classList.remove('animate-pop-reaction'), 400);
-                      }}
-                      className="flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-[#2b2d31] border border-white/5 hover:border-[#5865f2] hover:bg-[#35373c] transition-all text-sm group/reaction"
+                      key={reaction.emoji}
+                      type="button"
+                      onClick={() => toggleReaction(hobby.id, reaction.emoji)}
+                      onMouseEnter={playHover}
+                      aria-pressed={reaction.reacted}
+                      aria-label={`Reacción ${reaction.emoji}: ${reaction.count}`}
+                      className={`pressable inline-flex items-center gap-1.5 px-2.5 py-1 min-h-[32px] rounded-lg border text-xs font-bold tabular-nums focus:outline-none focus-visible:ring-2 focus-visible:ring-primary ${
+                        reaction.reacted
+                          ? 'bg-primary/15 border-primary/70 text-foreground'
+                          : 'bg-[var(--bg-main)] border-border/50 text-muted-foreground hover:border-primary/50 hover:text-foreground'
+                      }`}
                     >
-                      <span className="group-hover/reaction:scale-110 transition-transform">{reaction.emoji}</span>
-                      <span className="text-xs font-bold text-[#b5bac1] group-hover/reaction:text-white transition-colors">
-                        {reaction.count}
+                      <span className="text-sm leading-none" aria-hidden="true">
+                        {reaction.emoji}
                       </span>
+                      <span>{reaction.count}</span>
                     </button>
                   ))}
-                  <button className="opacity-0 group-hover:opacity-100 flex items-center px-2 py-1 rounded-lg bg-[#2b2d31] hover:bg-[#5865F2] transition-all duration-200">
-                    <Smile className="w-3.5 h-3.5 text-[#b5bac1] hover:text-white" />
-                  </button>
-                </div>
-              </div>
 
-              {/* Message Actions on hover */}
-              <div
-                className={`absolute -top-3 hidden group-hover:flex items-center gap-0.5 bg-[#313338] border border-[#1e1f22] rounded-md p-1 shadow-xl z-20 ${
-                  isRightSide ? 'left-4' : 'right-4'
-                }`}
-              >
-                <button className="p-1 hover:bg-[#35373c] rounded text-[#b5bac1] hover:text-white">
-                  <Smile className="w-3.5 h-3.5" />
-                </button>
-                <button className="p-1 hover:bg-[#35373c] rounded text-[#b5bac1] hover:text-white">
-                  <Bot className="w-3.5 h-3.5" />
-                </button>
+                  <div className="relative">
+                    <button
+                      type="button"
+                      onClick={() => {
+                        playClick();
+                        setOpenPickerId((prev) => (prev === hobby.id ? null : hobby.id));
+                      }}
+                      aria-label="Añadir reacción al mensaje"
+                      aria-expanded={openPickerId === hobby.id}
+                      className="pressable inline-flex items-center justify-center w-8 h-8 rounded-lg border border-border/50 bg-[var(--bg-main)] text-muted-foreground hover:text-foreground hover:border-primary/50 sm:opacity-60 sm:group-hover:opacity-100 transition-opacity duration-150 focus:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+                    >
+                      <SmilePlus className="w-3.5 h-3.5" aria-hidden="true" />
+                    </button>
+
+                    {openPickerId === hobby.id && (
+                      <div
+                        className={`absolute bottom-10 ${
+                          isRightSide ? 'right-0 origin-bottom-right' : 'left-0 origin-bottom-left'
+                        } z-20 flex items-center gap-1 p-1.5 rounded-xl border shadow-xl animate-popover-in`}
+                        style={{
+                          backgroundColor: 'var(--bg-secondary)',
+                          borderColor: 'var(--border-palette)',
+                        }}
+                      >
+                        {QUICK_ADD_EMOJIS.map((emoji) => (
+                          <button
+                            key={emoji}
+                            type="button"
+                            onClick={() => toggleReaction(hobby.id, emoji)}
+                            className="pressable w-8 h-8 rounded-lg hover:bg-primary/15 flex items-center justify-center text-base"
+                            aria-label={`Reaccionar con ${emoji}`}
+                          >
+                            {emoji}
+                          </button>
+                        ))}
+                      </div>
+                    )}
+                  </div>
+                </div>
               </div>
             </div>
           );
         })}
       </div>
 
-      {/* Input de mensaje interactivo real */}
+      {/* Interactive message composer */}
       <form onSubmit={handleSendMessage} className="mt-4">
-        <div className="flex items-center gap-3 px-4 py-3 bg-[#383a40] rounded-xl border border-[#1e1f22] focus-within:border-[#5865F2] transition-colors shadow-inner">
-          <div className="w-7 h-7 rounded-full overflow-hidden shrink-0 ring-2 ring-white/10">
-            <img src={patoGif} alt="Tu avatar" className="w-full h-full object-cover" />
+        <div
+          className="flex items-center gap-3 px-3.5 py-2.5 rounded-xl border border-border/60 focus-within:ring-2 focus-within:ring-primary transition-shadow"
+          style={{ backgroundColor: 'var(--bg-main)' }}
+        >
+          <div className="w-8 h-8 rounded-full overflow-hidden shrink-0 ring-1 ring-border">
+            <img
+              src={patoGif}
+              alt="Tu avatar"
+              width={32}
+              height={32}
+              className="w-full h-full object-cover"
+            />
           </div>
+          <label htmlFor="hobbies-input" className="sr-only">
+            Escribe un mensaje en mis hobbies
+          </label>
           <input
+            id="hobbies-input"
             type="text"
             value={inputText}
             onChange={(e) => setInputText(e.target.value)}
             placeholder="Escribe un mensaje en #mis-hobbies..."
-            className="flex-1 bg-transparent text-sm text-foreground placeholder:text-[#72767d] outline-none font-medium"
+            className="flex-1 bg-transparent text-sm text-foreground placeholder:text-muted-foreground outline-none min-w-0"
           />
           <button
             type="submit"
-            className="p-1.5 rounded-lg bg-[#5865F2] hover:bg-[#4752C4] text-white transition-all transform active:scale-95 disabled:opacity-50"
             disabled={!inputText.trim()}
+            aria-label="Enviar mensaje"
+            className="pressable p-2 rounded-lg bg-primary text-primary-foreground hover:opacity-90 disabled:opacity-40 disabled:cursor-not-allowed focus:outline-none focus-visible:ring-2 focus-visible:ring-primary"
           >
-            <Send className="w-4 h-4" />
+            <Send className="w-4 h-4" aria-hidden="true" />
           </button>
         </div>
       </form>
 
       {/* Typing Indicator */}
-      <div className="flex items-center gap-2 px-3 py-1 text-xs text-muted-foreground font-medium">
-        <div className="flex gap-1 items-center h-3">
-          <span className="w-1.5 h-1.5 bg-[#5865F2] rounded-full animate-[bounce_1s_infinite_0ms]" />
-          <span className="w-1.5 h-1.5 bg-[#eb459e] rounded-full animate-[bounce_1s_infinite_200ms]" />
-          <span className="w-1.5 h-1.5 bg-[#f0b232] rounded-full animate-[bounce_1s_infinite_400ms]" />
+      <div className="flex items-center gap-2 px-2 py-1 text-xs text-muted-foreground font-medium">
+        <div className="flex gap-1 items-center h-3" aria-hidden="true">
+          <span
+            className="w-1.5 h-1.5 rounded-full bg-primary animate-typing-dot"
+            style={{ animationDelay: '0ms' }}
+          />
+          <span
+            className="w-1.5 h-1.5 rounded-full bg-accent-pink animate-typing-dot"
+            style={{ animationDelay: '180ms' }}
+          />
+          <span
+            className="w-1.5 h-1.5 rounded-full bg-accent-yellow animate-typing-dot"
+            style={{ animationDelay: '360ms' }}
+          />
         </div>
-        <span><strong className="text-foreground">Juan Diego</strong> y <strong className="text-foreground">DevWumpus</strong> están escribiendo<span className="animate-pulse">...</span></span>
+        <span>
+          <strong className="text-foreground">Juan Diego</strong> y{' '}
+          <strong className="text-foreground">DevWumpus</strong> están activos en el canal
+        </span>
       </div>
     </div>
   );
 };
-

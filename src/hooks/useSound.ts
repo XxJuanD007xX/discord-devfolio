@@ -1,97 +1,103 @@
 import { useCallback, useEffect } from 'react';
 
-// Singleton para el AudioContext para no exceder el límite del navegador
+type AudioContextConstructor = typeof AudioContext;
+
+interface WindowWithWebkitAudio extends Window {
+  webkitAudioContext?: AudioContextConstructor;
+}
+
+// Singleton global: un solo AudioContext y un solo set de listeners en toda la app
 let audioCtx: AudioContext | null = null;
+let unlockRegistered = false;
 
 const getAudioContext = (createIfMissing = false): AudioContext | null => {
-    if (typeof window !== 'undefined') {
-        const AudioContextClass = window.AudioContext || (window as any).webkitAudioContext;
-        if (!AudioContextClass) return null;
+  if (typeof window === 'undefined') return null;
 
-        if (!audioCtx && createIfMissing) {
-            audioCtx = new AudioContextClass();
-        }
+  const AudioContextClass =
+    window.AudioContext || (window as WindowWithWebkitAudio).webkitAudioContext;
+  if (!AudioContextClass) return null;
 
-        // Solo intentar reanudar si existe y se especificó permiso explícito de gesto de usuario
-        if (audioCtx && audioCtx.state === 'suspended' && createIfMissing) {
-            audioCtx.resume().catch(() => { });
-        }
-    }
-    return audioCtx;
+  if (!audioCtx && createIfMissing) {
+    audioCtx = new AudioContextClass();
+  }
+
+  if (audioCtx && audioCtx.state === 'suspended' && createIfMissing) {
+    audioCtx.resume().catch(() => {});
+  }
+
+  return audioCtx;
+};
+
+const registerGlobalUnlockOnce = () => {
+  if (typeof window === 'undefined' || unlockRegistered) return;
+  unlockRegistered = true;
+
+  const unlockAudio = () => {
+    getAudioContext(true);
+    window.removeEventListener('click', unlockAudio);
+    window.removeEventListener('touchstart', unlockAudio);
+    window.removeEventListener('keydown', unlockAudio);
+  };
+
+  window.addEventListener('click', unlockAudio, { passive: true });
+  window.addEventListener('touchstart', unlockAudio, { passive: true });
+  window.addEventListener('keydown', unlockAudio, { passive: true });
 };
 
 export const useSound = () => {
-    // Inicializar el contexto cuando el usuario interactúa por primera vez en toda la app
-    useEffect(() => {
-        const unlockAudio = () => {
-            getAudioContext(true);
-            window.removeEventListener('click', unlockAudio);
-            window.removeEventListener('touchstart', unlockAudio);
-            window.removeEventListener('keydown', unlockAudio);
-        };
+  useEffect(() => {
+    registerGlobalUnlockOnce();
+  }, []);
 
-        window.addEventListener('click', unlockAudio, { passive: true });
-        window.addEventListener('touchstart', unlockAudio, { passive: true });
-        window.addEventListener('keydown', unlockAudio, { passive: true });
+  const playClick = useCallback(() => {
+    try {
+      const ctx = getAudioContext(true);
+      if (!ctx || ctx.state !== 'running') return;
 
-        return () => {
-            window.removeEventListener('click', unlockAudio);
-            window.removeEventListener('touchstart', unlockAudio);
-            window.removeEventListener('keydown', unlockAudio);
-        };
-    }, []);
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
 
-    const playClick = useCallback(() => {
-        try {
-            const ctx = getAudioContext(true);
-            if (!ctx || ctx.state !== 'running') return;
+      osc.connect(gain);
+      gain.connect(ctx.destination);
 
-            const osc = ctx.createOscillator();
-            const gain = ctx.createGain();
+      osc.type = 'sine';
+      osc.frequency.setValueAtTime(760, ctx.currentTime);
+      osc.frequency.exponentialRampToValueAtTime(140, ctx.currentTime + 0.045);
 
-            osc.connect(gain);
-            gain.connect(ctx.destination);
+      gain.gain.setValueAtTime(0.08, ctx.currentTime);
+      gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.045);
 
-            osc.type = 'sine';
-            osc.frequency.setValueAtTime(800, ctx.currentTime);
-            osc.frequency.exponentialRampToValueAtTime(100, ctx.currentTime + 0.05);
+      osc.start(ctx.currentTime);
+      osc.stop(ctx.currentTime + 0.045);
+    } catch {
+      // Ignorar si Web Audio está restringido
+    }
+  }, []);
 
-            gain.gain.setValueAtTime(0.1, ctx.currentTime);
-            gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.05);
+  const playHover = useCallback(() => {
+    try {
+      const ctx = getAudioContext(false);
+      if (!ctx || ctx.state !== 'running') return;
 
-            osc.start(ctx.currentTime);
-            osc.stop(ctx.currentTime + 0.05);
-        } catch (e) {
-            // Silenciosamente ignorar si falla
-        }
-    }, []);
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
 
-    const playHover = useCallback(() => {
-        try {
-            // Hover no cuenta como gesto de usuario, por lo que solo se reproduce si audioCtx ya está activo
-            const ctx = getAudioContext(false);
-            if (!ctx || ctx.state !== 'running') return;
+      osc.connect(gain);
+      gain.connect(ctx.destination);
 
-            const osc = ctx.createOscillator();
-            const gain = ctx.createGain();
+      osc.type = 'sine';
+      osc.frequency.setValueAtTime(420, ctx.currentTime);
+      osc.frequency.exponentialRampToValueAtTime(320, ctx.currentTime + 0.02);
 
-            osc.connect(gain);
-            gain.connect(ctx.destination);
+      gain.gain.setValueAtTime(0.018, ctx.currentTime);
+      gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.02);
 
-            osc.type = 'sine';
-            osc.frequency.setValueAtTime(400, ctx.currentTime);
-            osc.frequency.exponentialRampToValueAtTime(300, ctx.currentTime + 0.02);
+      osc.start(ctx.currentTime);
+      osc.stop(ctx.currentTime + 0.02);
+    } catch {
+      // Ignorar si Web Audio está restringido
+    }
+  }, []);
 
-            gain.gain.setValueAtTime(0.02, ctx.currentTime);
-            gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.02);
-
-            osc.start(ctx.currentTime);
-            osc.stop(ctx.currentTime + 0.02);
-        } catch (e) {
-            // Silenciosamente ignorar
-        }
-    }, []);
-
-    return { playClick, playHover };
+  return { playClick, playHover };
 };
-

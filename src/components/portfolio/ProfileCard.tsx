@@ -1,4 +1,20 @@
-import { Github, Linkedin, Mail, ExternalLink, Twitter, Sparkles, Sword, Shield, Home, Download, Circle, Moon, MinusCircle } from 'lucide-react';
+import {
+  Github,
+  Linkedin,
+  Mail,
+  ExternalLink,
+  Twitter,
+  Sparkles,
+  Sword,
+  Shield,
+  Home,
+  Download,
+  Circle,
+  Moon,
+  MinusCircle,
+  Terminal,
+} from 'lucide-react';
+import { useState, useEffect, memo } from 'react';
 import patoGif from '@/assets/pato.webp';
 import bannerImage from '@/assets/banner.webp';
 import cityImage from '@/assets/city.webp';
@@ -10,317 +26,391 @@ import {
   DropdownMenuContent,
   DropdownMenuItem,
   DropdownMenuTrigger,
-} from "@/components/ui/dropdown-menu";
-import {
-  Tooltip,
-  TooltipContent,
-  TooltipTrigger,
-} from "@/components/ui/tooltip";
-import { useState, useEffect } from 'react';
+} from '@/components/ui/dropdown-menu';
+import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip';
+import { PROFILE_INFO, PROFILE_SKILLS } from '@/data/portfolio';
+import { handleDownloadCV } from '@/lib/cv';
+import { useSound } from '@/hooks/useSound';
 
-const statuses: Array<'online' | 'idle' | 'dnd' | 'invisible'> = ['online', 'idle', 'dnd', 'invisible'];
+type PresenceStatus = 'online' | 'idle' | 'dnd' | 'invisible';
 
-const skills = [
-  { name: 'Full Stack Dev', color: 'bg-accent-cyan' },
-  { name: 'React & Next.js', color: 'bg-accent-blue' },
-  { name: 'Tailwind CSS', color: 'bg-accent-cyan' },
-  { name: 'Node.js & PHP', color: 'bg-accent-green' },
-  { name: 'AI Workflows', color: 'bg-accent-pink' },
-  { name: 'TanStack & Vite', color: 'bg-accent-yellow' },
-  { name: 'Git & Clean Code', color: 'bg-accent-purple' },
-];
+const statuses: PresenceStatus[] = ['online', 'idle', 'dnd', 'invisible'];
+
+const STATUS_LABELS: Record<PresenceStatus, string> = {
+  online: 'En línea',
+  idle: 'Ausente',
+  dnd: 'No molestar',
+  invisible: 'Invisible',
+};
 
 const socialLinks = [
   { icon: Github, label: 'GitHub', username: '@tuusuario', href: 'https://github.com' },
   { icon: Linkedin, label: 'LinkedIn', username: '/in/tuusuario', href: 'https://linkedin.com' },
-  { icon: Twitter, label: 'Twitter', username: '@tuusuario', href: 'https://twitter.com' },
+  { icon: Twitter, label: 'Twitter / X', username: '@tuusuario', href: 'https://twitter.com' },
   { icon: Mail, label: 'Email', username: 'hola@tudominio.com', href: 'mailto:hola@tudominio.com' },
 ];
 
-export const ProfileCard = () => {
-  const [isAvatarHovered, setIsAvatarHovered] = useState(false);
-  const [status, setStatus] = useState<'online' | 'idle' | 'dnd' | 'invisible'>('online');
+/**
+ * Isolated subcomponent so presence updates never re-render ProfileCard or SpotifyActivity.
+ * Auto-rotation stops cleanly once the visitor picks a status manually.
+ */
+const ProfileStatusPicker = memo(() => {
+  const [status, setStatus] = useState<PresenceStatus>('online');
+  const [userLocked, setUserLocked] = useState(false);
 
-  // Cambiar status aleatoriamente cada 4-8 segundos
   useEffect(() => {
+    if (userLocked) return;
+    let timerId: number;
     const scheduleNext = () => {
-      const delay = Math.random() * 4000 + 4000; // 4-8 segundos
-      return setTimeout(() => {
-        setStatus(prev => {
-          const others = statuses.filter(s => s !== prev);
+      const delay = Math.random() * 4000 + 6000; // 6-10s
+      timerId = window.setTimeout(() => {
+        setStatus((prev) => {
+          const others = statuses.filter((s) => s !== prev);
           return others[Math.floor(Math.random() * others.length)];
         });
-        timerId = scheduleNext();
+        scheduleNext();
       }, delay);
     };
-    let timerId = scheduleNext();
-    return () => clearTimeout(timerId);
-  }, []);
+    scheduleNext();
+    return () => window.clearTimeout(timerId);
+  }, [userLocked]);
+
+  const selectStatus = (next: PresenceStatus) => {
+    setStatus(next);
+    setUserLocked(true);
+  };
+
+  return (
+    <DropdownMenu>
+      <DropdownMenuTrigger asChild>
+        <button
+          type="button"
+          className={`pressable absolute bottom-1 right-1 w-7 h-7 rounded-full z-30 flex items-center justify-center focus:outline-none focus-visible:ring-2 focus-visible:ring-primary ${
+            status === 'online'
+              ? 'bg-[#23a559]'
+              : status === 'idle'
+                ? 'bg-[#f0b232]'
+                : status === 'dnd'
+                  ? 'bg-[#f23f42]'
+                  : 'bg-[#80848e]'
+          }`}
+          style={{ boxShadow: '0 0 0 4px var(--bg-secondary)' }}
+          aria-label={`Estado actual: ${STATUS_LABELS[status]}. Cambiar estado`}
+          title={`Estado: ${STATUS_LABELS[status]} (clic para cambiar)`}
+        >
+          {status === 'idle' && (
+            <Moon
+              className="w-3.5 h-3.5 -ml-0.5 -mb-0.5"
+              style={{ color: 'var(--bg-secondary)', fill: 'var(--bg-secondary)' }}
+              aria-hidden="true"
+            />
+          )}
+          {status === 'dnd' && (
+            <span
+              className="w-3 h-1 rounded-full"
+              style={{ backgroundColor: 'var(--bg-secondary)' }}
+            />
+          )}
+          {status === 'invisible' && (
+            <span
+              className="w-3 h-3 rounded-full"
+              style={{ backgroundColor: 'var(--bg-secondary)' }}
+            />
+          )}
+        </button>
+      </DropdownMenuTrigger>
+      <DropdownMenuContent
+        align="start"
+        className="w-44 bg-[#111214] border border-white/10 text-[#dbdee1] p-1.5 shadow-2xl rounded-xl z-50"
+      >
+        <DropdownMenuItem
+          onClick={() => selectStatus('online')}
+          className="focus:bg-primary focus:text-primary-foreground cursor-pointer rounded-lg py-2 flex items-center gap-2.5"
+        >
+          <span className="w-3 h-3 rounded-full bg-[#23a559]" />
+          <span className="font-semibold text-sm">Online</span>
+        </DropdownMenuItem>
+        <DropdownMenuItem
+          onClick={() => selectStatus('idle')}
+          className="focus:bg-primary focus:text-primary-foreground cursor-pointer rounded-lg py-2 flex items-center gap-2.5"
+        >
+          <Moon className="w-3.5 h-3.5 text-[#f0b232] fill-[#f0b232]" aria-hidden="true" />
+          <span className="font-semibold text-sm">Ausente</span>
+        </DropdownMenuItem>
+        <DropdownMenuItem
+          onClick={() => selectStatus('dnd')}
+          className="focus:bg-primary focus:text-primary-foreground cursor-pointer rounded-lg py-2 flex items-center gap-2.5"
+        >
+          <MinusCircle className="w-3.5 h-3.5 text-[#f23f42]" aria-hidden="true" />
+          <span className="font-semibold text-sm">No molestar</span>
+        </DropdownMenuItem>
+        <DropdownMenuItem
+          onClick={() => selectStatus('invisible')}
+          className="focus:bg-primary focus:text-primary-foreground cursor-pointer rounded-lg py-2 flex items-center gap-2.5"
+        >
+          <Circle className="w-3.5 h-3.5 text-[#80848e] fill-[#80848e]" aria-hidden="true" />
+          <span className="font-semibold text-sm">Invisible</span>
+        </DropdownMenuItem>
+      </DropdownMenuContent>
+    </DropdownMenu>
+  );
+});
+
+ProfileStatusPicker.displayName = 'ProfileStatusPicker';
+
+interface ProfileCardProps {
+  onGoHome: () => void;
+}
+
+export const ProfileCard = ({ onGoHome }: ProfileCardProps) => {
+  const { playClick } = useSound();
 
   return (
     <div className="profile-card discord-card overflow-hidden relative group">
-      {/* Cyber City Decoration Background - Solo en desktop */}
+      {/* Cyber City Decoration Background — Solo en desktop para ahorrar GPU y ancho de banda en móvil */}
       <div
-        className="absolute bottom-0 left-0 w-full opacity-60 pointer-events-none z-0 transition-all duration-700 group-hover:opacity-80 animate-breathe"
+        aria-hidden="true"
+        className="hidden lg:block absolute bottom-0 left-0 w-full opacity-55 pointer-events-none z-0 transition-opacity duration-300 group-hover:opacity-70"
         style={{
           height: 'calc(100% - 140px)',
           backgroundImage: `url(${cityImage})`,
           backgroundSize: 'cover',
           backgroundPosition: 'bottom center',
           backgroundRepeat: 'no-repeat',
-          maskImage: 'linear-gradient(to top, rgba(0,0,0,1) 0%, rgba(0,0,0,0.8) 20%, rgba(0,0,0,0.5) 50%, rgba(0,0,0,0.2) 80%, transparent 100%)',
-          WebkitMaskImage: 'linear-gradient(to top, rgba(0,0,0,1) 0%, rgba(0,0,0,0.8) 20%, rgba(0,0,0,0.5) 50%, rgba(0,0,0,0.2) 80%, transparent 100%)'
+          maskImage:
+            'linear-gradient(to top, rgba(0,0,0,1) 0%, rgba(0,0,0,0.75) 25%, rgba(0,0,0,0.35) 60%, transparent 100%)',
+          WebkitMaskImage:
+            'linear-gradient(to top, rgba(0,0,0,1) 0%, rgba(0,0,0,0.75) 25%, rgba(0,0,0,0.35) 60%, transparent 100%)',
         }}
       />
 
-      {/* Banner 8-bit dinámico - Altura estilo Discord, sin filtros ensuciantes */}
-      <div
-        className="profile-banner relative overflow-hidden h-[120px]"
-        style={{
-          backgroundImage: `url(${bannerImage})`,
-          backgroundPosition: 'center',
-          backgroundSize: 'cover'
-        }}
-      >
-        {/* Transparent bottom gradient for smooth transition */}
-        <div className="absolute bottom-0 left-0 right-0 h-10 bg-gradient-to-t from-[#2b2d31] to-transparent opacity-80" />
+      {/* Profile Banner — explicit <img> with fetchPriority="high" for faster LCP */}
+      <div className="profile-banner relative overflow-hidden h-[120px]">
+        <img
+          src={bannerImage}
+          alt=""
+          aria-hidden="true"
+          width={498}
+          height={166}
+          decoding="async"
+          {...({ fetchpriority: 'high' } as Record<string, string>)}
+          className="w-full h-full object-cover"
+        />
+        {/* Palette-aware bottom fade into card surface */}
+        <div
+          aria-hidden="true"
+          className="absolute bottom-0 left-0 right-0 h-12 pointer-events-none"
+          style={{
+            background: 'linear-gradient(to top, var(--bg-secondary), transparent)',
+          }}
+        />
       </div>
 
-      {/* Avatar Section - Ajustado al nuevo alto del banner */}
-      <div className="avatar-wrapper relative z-10 -mt-[4rem] ml-4">
-        <div
-          className="relative inline-block overflow-visible"
-          onMouseEnter={() => setIsAvatarHovered(true)}
-          onMouseLeave={() => setIsAvatarHovered(false)}
-        >
-          {/* ====== PREMIUM HALO — 4 layered light effects ====== */}
-
-          {/* Capa 1: Glow ambiental amplio difuminado (la "atmósfera") */}
+      {/* Avatar Section */}
+      <div className="avatar-wrapper relative z-10 -mt-[3.75rem] ml-4">
+        <div className="relative inline-block overflow-visible">
+          {/* Lightweight 2-layer halo: 1 static soft glow + 1 crisp GPU-rotated conic ring */}
           <div
-            className="absolute inset-0 -m-5 rounded-full pointer-events-none animate-premium-glow"
+            aria-hidden="true"
+            className="absolute -inset-2 rounded-full pointer-events-none opacity-45"
             style={{
               background:
-                'radial-gradient(circle at center, hsl(var(--primary-glow) / 0.55) 0%, hsl(330, 100%, 65%, 0.25) 35%, transparent 70%)',
-              filter: 'blur(14px)',
+                'radial-gradient(circle at center, hsl(var(--primary) / 0.6) 0%, transparent 70%)',
+            }}
+          />
+          <div
+            aria-hidden="true"
+            className="absolute -inset-0.5 rounded-full pointer-events-none animate-halo-spin"
+            style={{
+              background:
+                'conic-gradient(from 0deg, var(--gradient-start), var(--gradient-end), hsl(var(--accent-cyan)), var(--gradient-start))',
             }}
           />
 
-          {/* Capa 2: Conic gradient rotating (multicolor halo) */}
-          <div
-            className="absolute inset-0 -m-2 rounded-full pointer-events-none animate-halo-spin opacity-80"
-            style={{
-              background:
-                'conic-gradient(from 0deg, #5865F2, #eb459e, #f0b232, #3ba55d, #00c2a8, #5865F2)',
-              filter: 'blur(6px)',
-            }}
-          />
-
-          {/* Capa 3: Conic gradient inverso rotando al revés (más vibrante, menos blur) */}
-          <div
-            className="absolute inset-0 -m-1 rounded-full pointer-events-none animate-halo-spin-reverse"
-            style={{
-              background:
-                'conic-gradient(from 180deg, #eb459e, #5865F2, #00c2a8, #f0b232, #eb459e)',
-              opacity: 0.7,
-              filter: 'blur(2px)',
-            }}
-          />
-
-          {/* Capa 4: Anillo definido más interno (el borde más nítido) */}
-          <div
-            className="absolute inset-0 -m-0.5 rounded-full pointer-events-none"
-            style={{
-              background:
-                'conic-gradient(from 90deg, #5865F2, #eb459e, #f0b232, #3ba55d, #5865F2)',
-              animation: 'halo-spin 4s linear infinite',
-            }}
-          />
-
-          {/* Avatar PATO */}
-          <div className="relative z-10">
-            <div className="p-1.5 bg-[var(--bg-secondary,#2b2d31)] rounded-full relative">
-              <img
-                src={patoGif}
-                alt="Pato Avatar"
-                className={`avatar relative z-10 transition-all duration-300 w-24 h-24 object-cover rounded-full ${isAvatarHovered ? 'scale-105' : ''}`}
-                style={{ borderColor: 'var(--bg-secondary, #2b2d31)' }}
-              />
-            </div>
+          {/* Avatar Pato */}
+          <div className="relative z-10 p-1 rounded-full" style={{ backgroundColor: 'var(--bg-secondary)' }}>
+            <img
+              src={patoGif}
+              alt="Avatar de Juan Diego"
+              width={96}
+              height={96}
+              decoding="async"
+              {...({ fetchpriority: 'high' } as Record<string, string>)}
+              className="avatar relative z-10 w-24 h-24 object-cover rounded-full transition-transform duration-200 ease-out-expo group-hover:scale-[1.03]"
+            />
           </div>
 
-          {/* Status indicator (Interactive Dropdown) */}
-          <DropdownMenu>
-            <DropdownMenuTrigger asChild>
-              <button
-                className={`absolute bottom-2 right-2 ring-[5px] ring-[#2b2d31] w-6 h-6 rounded-full z-30 transition-transform hover:scale-110 flex items-center justify-center cursor-pointer outline-none focus:outline-none ${status === 'online' ? 'bg-[#23a559]' :
-                  status === 'idle' ? 'bg-[#f0b232]' :
-                    status === 'dnd' ? 'bg-[#f23f42]' :
-                      'bg-[#80848e]'
-                  }`}
-                title="Cambiar estado"
-              >
-                {status === 'idle' && <Moon className="w-3.5 h-3.5 text-[#2b2d31] fill-[#2b2d31] -ml-1 -mb-1" />}
-                {status === 'dnd' && <div className="w-3 h-1 bg-[#2b2d31] rounded-full" />}
-                {status === 'invisible' && <div className="w-3 h-3 rounded-full bg-[#2b2d31]" />}
-              </button>
-            </DropdownMenuTrigger>
-            <DropdownMenuContent className="w-44 bg-[#111214] border border-white/5 text-[#dbdee1] p-1.5 shadow-2xl rounded-xl z-50">
-              <DropdownMenuItem onClick={() => setStatus('online')} className="hover:bg-[#5865F2] hover:text-white focus:bg-[#5865F2] focus:text-white cursor-pointer rounded-lg py-2 flex items-center gap-2.5 transition-colors">
-                <div className="w-3 h-3 rounded-full bg-[#23a559]" />
-                <span className="font-semibold text-sm">Online</span>
-              </DropdownMenuItem>
-              <DropdownMenuItem onClick={() => setStatus('idle')} className="hover:bg-[#5865F2] hover:text-white focus:bg-[#5865F2] focus:text-white cursor-pointer rounded-lg py-2 flex items-center gap-2.5 transition-colors">
-                <Moon className="w-3.5 h-3.5 text-[#f0b232] fill-[#f0b232]" />
-                <span className="font-semibold text-sm">Ausente</span>
-              </DropdownMenuItem>
-              <DropdownMenuItem onClick={() => setStatus('dnd')} className="hover:bg-[#5865F2] hover:text-white focus:bg-[#5865F2] focus:text-white cursor-pointer rounded-lg py-2 flex items-center gap-2.5 transition-colors">
-                <MinusCircle className="w-3.5 h-3.5 text-[#f23f42] fill-[#f23f42]" />
-                <span className="font-semibold text-sm">No molestar</span>
-              </DropdownMenuItem>
-              <DropdownMenuItem onClick={() => setStatus('invisible')} className="hover:bg-[#5865F2] hover:text-white focus:bg-[#5865F2] focus:text-white cursor-pointer rounded-lg py-2 flex items-center gap-2.5 transition-colors">
-                <Circle className="w-3.5 h-3.5 text-[#80848e] fill-[#80848e]" />
-                <span className="font-semibold text-sm">Invisible</span>
-              </DropdownMenuItem>
-            </DropdownMenuContent>
-          </DropdownMenu>
-
+          <ProfileStatusPicker />
           <AvatarSpeech />
         </div>
       </div>
 
       {/* Profile Info */}
-      <div className="p-4 pt-2 pb-4 relative z-10">
-        {/* Name and Username */}
-        <div className="mb-2">
-          <h1 className="text-2xl font-bold text-foreground flex items-center gap-2">
-            Juan Diego
-            <span className="text-xs bg-accent-blue/10 text-accent-blue px-1.5 py-0.5 rounded border border-accent-blue/20 font-mono">Admin :)</span>
+      <div className="p-4 pt-3 pb-4 relative z-10">
+        <div className="mb-3">
+          <h1 className="text-2xl font-extrabold text-foreground tracking-[-0.02em] flex items-center gap-2 flex-wrap">
+            {PROFILE_INFO.displayName}
+            <span className="text-xs bg-accent-blue/15 text-accent-blue px-2 py-0.5 rounded-md border border-accent-blue/25 font-mono font-semibold">
+              {PROFILE_INFO.badge}
+            </span>
           </h1>
-          <div className="flex flex-wrap items-center gap-2 text-muted-foreground text-sm mt-1 font-bold">
-            <span>Nombre Completo:</span>
-            <span>Juan Diego Sierra Moreno</span>
-            <div className="flex items-center gap-1 group/badge cursor-help">
-              <Sword className="w-3 h-3 transition-transform group-hover/badge:rotate-12" />
-              <span className="font-mono group-hover/badge:text-foreground transition-colors">LVL 99</span>
-              <Shield className="w-3 h-3 text-accent-blue" />
-            </div>
+          <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-muted-foreground text-sm mt-1">
+            <span className="font-medium text-foreground/85">{PROFILE_INFO.fullName}</span>
+            <span
+              className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded bg-[var(--bg-tertiary)] text-xs font-mono font-semibold text-foreground/90 tabular-nums"
+              title="Nivel unificado con Leaderboard / Stats"
+            >
+              <Sword className="w-3 h-3 text-accent-yellow" aria-hidden="true" />
+              LVL {PROFILE_INFO.level}
+              <Shield className="w-3 h-3 text-accent-blue" aria-hidden="true" />
+            </span>
           </div>
         </div>
 
-        {/* Divider */}
-        <div className="h-px bg-border my-4" />
+        <div className="h-px bg-border/70 my-3.5" />
 
-        {/* Action Buttons */}
-        <div className="flex gap-2 mb-4">
-          <Button size="sm" className="bg-[#5865F2] hover:bg-[#4752C4] text-white flex gap-2 h-9 px-4 transform transition-all hover:scale-105 active:scale-95 shadow-lg shadow-[#5865F2]/30 ripple-effect relative overflow-hidden group">
-            <span className="absolute inset-0 bg-gradient-to-r from-transparent via-white/20 to-transparent translate-x-[-100%] group-hover:translate-x-[100%] transition-transform duration-700" />
-            <Download className="w-4 h-4 relative z-10" />
-            <span className="relative z-10">Descargar CV</span>
+        {/* Action Buttons — Palette-aware + WCAG AA contrast + wired handlers */}
+        <div className="flex gap-2 mb-3.5">
+          <Button
+            type="button"
+            size="sm"
+            onClick={() => {
+              playClick();
+              void handleDownloadCV();
+            }}
+            className="pressable flex-1 bg-primary hover:bg-primary/90 text-primary-foreground font-semibold gap-2 h-10 px-4 shadow-md"
+          >
+            <Download className="w-4 h-4" aria-hidden="true" />
+            <span>Descargar CV</span>
           </Button>
-          <Button size="icon" variant="secondary" className="h-9 w-9 bg-secondary hover:bg-muted hover:text-accent-pink transition-colors">
-            <Home className="w-4 h-4" />
-          </Button>
+          <Tooltip>
+            <TooltipTrigger asChild>
+              <Button
+                type="button"
+                size="icon"
+                variant="secondary"
+                onClick={() => {
+                  playClick();
+                  onGoHome();
+                }}
+                aria-label="Volver al inicio"
+                className="pressable h-10 w-10 bg-[var(--bg-tertiary)] hover:bg-muted text-foreground hover:text-primary border border-border/60"
+              >
+                <Home className="w-4 h-4" aria-hidden="true" />
+              </Button>
+            </TooltipTrigger>
+            <TooltipContent className="bg-[#111214] text-white border border-white/10 text-xs font-semibold">
+              Volver al inicio
+            </TooltipContent>
+          </Tooltip>
         </div>
 
-        {/* Status Badge */}
-        <div className="inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-secondary text-sm mb-4 border border-transparent hover:border-accent-green/30 transition-colors cursor-default">
-          <span className="text-lg animate-pulse">💻</span>
-          <span className="text-foreground">Construyendo el futuro, una línea a la vez</span>
+        {/* Status Quote */}
+        <div
+          className="inline-flex items-center gap-2 px-3 py-1.5 rounded-full text-xs sm:text-sm mb-3.5 border border-border/60"
+          style={{ backgroundColor: 'var(--bg-tertiary)' }}
+        >
+          <Terminal className="w-3.5 h-3.5 shrink-0 text-primary" aria-hidden="true" />
+          <span className="text-foreground/95 leading-snug">{PROFILE_INFO.statusText}</span>
         </div>
 
-        {/* Divider */}
-        <div className="h-px bg-border my-4" />
+        <div className="h-px bg-border/70 my-3.5" />
 
         {/* Bio Section */}
         <div className="mb-4">
-          <h3 className="text-xs font-semibold uppercase tracking-wide text-muted-foreground mb-2">
+          <h2 className="text-[11px] font-bold uppercase tracking-wider text-muted-foreground mb-1.5">
             Sobre mí
-          </h3>
-          <p className="text-sm text-secondary-foreground leading-relaxed font-bold">
-            Desarrollador Full Stack con 4 años de experiencia. Evolucioné desde PHP y SQL hacia
-            el ecosistema moderno con React, Next.js y Tailwind CSS, optimizando mi flujo de trabajo
-            mediante Inteligencia Artificial y herramientas de vanguardia.
+          </h2>
+          <p className="text-sm text-foreground/85 leading-relaxed font-normal">
+            {PROFILE_INFO.bio}
           </p>
         </div>
 
-        {/* Member Since Section */}
+        {/* Member Since */}
         <div className="mb-4">
-          <h3 className="text-[10px] font-bold uppercase tracking-wider text-muted-foreground mb-1.5">
+          <h2 className="text-[11px] font-bold uppercase tracking-wider text-muted-foreground mb-1.5">
             Member since
-          </h3>
-          <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-sm text-secondary-foreground">
-            <div className="flex items-center gap-1.5 hover:text-foreground transition-colors">
-              <Github className="w-4 h-4 text-muted-foreground" />
-              <span>March 2019</span>
+          </h2>
+          <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1 text-xs sm:text-sm text-foreground/85">
+            <div className="flex items-center gap-1.5">
+              <Github className="w-4 h-4 text-muted-foreground" aria-hidden="true" />
+              <span>{PROFILE_INFO.githubSince}</span>
             </div>
-            <span className="text-muted-foreground">•</span>
-            <div className="flex items-center gap-1.5 hover:text-accent-pink transition-colors">
-              <div className="w-4 h-4 rounded bg-accent-pink flex items-center justify-center">
-                <Sparkles className="w-2.5 h-2.5 text-white" />
-              </div>
-              <span>November 2022</span>
+            <span className="text-muted-foreground" aria-hidden="true">•</span>
+            <div className="flex items-center gap-1.5">
+              <span className="w-4 h-4 rounded bg-primary text-primary-foreground flex items-center justify-center">
+                <Sparkles className="w-2.5 h-2.5" aria-hidden="true" />
+              </span>
+              <span>{PROFILE_INFO.nitroSince}</span>
             </div>
           </div>
         </div>
 
-        {/* Spotify Activity (reemplaza Roles) */}
+        {/* Spotify Activity */}
         <div className="mb-4">
           <SpotifyActivity />
         </div>
 
-        {/* Divider */}
-        <div className="h-px bg-border my-4" />
+        <div className="h-px bg-border/70 my-3.5" />
 
-        {/* Tecnologías Section */}
+        {/* Tecnologías */}
         <div className="mb-4">
-          <h3 className="text-[10px] font-bold uppercase tracking-wider text-muted-foreground mb-2">
+          <h2 className="text-[11px] font-bold uppercase tracking-wider text-muted-foreground mb-2">
             Tecnologías
-          </h3>
+          </h2>
           <div className="flex flex-wrap gap-1.5">
-            {skills.map((skill, index) => (
-              <Tooltip key={skill.name} delayDuration={200}>
+            {PROFILE_SKILLS.map((skill) => (
+              <Tooltip key={skill.name}>
                 <TooltipTrigger asChild>
-                  <span
-                    className="inline-flex items-center gap-1.5 px-2 py-1 rounded bg-secondary/40 text-[11px] font-medium role-tag-animate border border-border/50 hover:border-primary/50 hover:bg-primary/10 transition-colors cursor-default"
-                    style={{ animationDelay: `${index * 0.05}s` }}
-                  >
-                    <div className={`w-2 h-2 rounded-sm ${skill.color}`} style={skill.color !== 'bg-foreground' ? { backgroundColor: `hsl(var(--accent-${skill.color.split('-').pop()}))` } : {}} />
-                    <span className="text-secondary-foreground/90">{skill.name}</span>
+                  <span className="role-tag-animate inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md bg-[var(--bg-tertiary)] text-xs font-medium border border-border/50 hover:border-primary/50 transition-colors duration-150 cursor-default">
+                    <span
+                      className="w-2 h-2 rounded-sm shrink-0"
+                      style={{ backgroundColor: `hsl(var(--accent-${skill.accent}))` }}
+                    />
+                    <span className="text-foreground/90">{skill.name}</span>
                   </span>
                 </TooltipTrigger>
-                <TooltipContent side="top" className="bg-[#111214] text-white border-none shadow-xl text-xs font-bold leading-none py-2 px-3">
-                  {skill.name} Developer
+                <TooltipContent
+                  side="top"
+                  className="bg-[#111214] text-white border border-white/10 shadow-xl text-xs font-semibold py-1.5 px-2.5"
+                >
+                  {skill.name}
                 </TooltipContent>
               </Tooltip>
             ))}
           </div>
         </div>
 
-        {/* Divider */}
-        <div className="h-px bg-border my-4" />
+        <div className="h-px bg-border/70 my-3.5" />
 
         {/* Social Links */}
         <div>
-          <h3 className="text-[10px] font-bold uppercase tracking-wider text-muted-foreground mb-2">
+          <h2 className="text-[11px] font-bold uppercase tracking-wider text-muted-foreground mb-2">
             Find me on
-          </h3>
+          </h2>
           <div className="space-y-2">
-            {socialLinks.map((link, index) => (
+            {socialLinks.map((link) => (
               <a
                 key={link.label}
                 href={link.href}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="social-link social-animate group relative overflow-hidden !bg-secondary/40 backdrop-blur-sm border border-white/5 hover:!bg-secondary/60"
-                style={{ animationDelay: `${index * 0.1}s` }}
+                target={link.href.startsWith('mailto:') ? undefined : '_blank'}
+                rel={link.href.startsWith('mailto:') ? undefined : 'noopener noreferrer'}
+                className="social-link social-animate group focus:outline-none focus-visible:ring-2 focus-visible:ring-primary"
               >
-                <div className="absolute inset-0 bg-gradient-to-r from-transparent via-white/5 to-transparent translate-x-[-100%] group-hover:translate-x-[100%] transition-transform duration-1000" />
-                <link.icon className="w-5 h-5 text-muted-foreground group-hover:text-primary transition-colors relative z-10" />
-                <div className="flex-1 relative z-10">
-                  <span className="text-sm text-foreground font-medium group-hover:text-primary transition-colors">{link.label}</span>
-                  <p className="text-xs text-muted-foreground">{link.username}</p>
+                <link.icon
+                  className="w-4 h-4 text-muted-foreground group-hover:text-primary transition-colors duration-150 shrink-0"
+                  aria-hidden="true"
+                />
+                <div className="flex-1 min-w-0">
+                  <span className="text-sm text-foreground font-semibold group-hover:text-primary transition-colors duration-150 block leading-tight">
+                    {link.label}
+                  </span>
+                  <p className="text-xs text-muted-foreground truncate">{link.username}</p>
                 </div>
-                <ExternalLink className="w-4 h-4 text-muted-foreground group-hover:text-primary transition-colors relative z-10" />
+                <ExternalLink
+                  className="w-3.5 h-3.5 text-muted-foreground group-hover:text-primary transition-colors duration-150 shrink-0"
+                  aria-hidden="true"
+                />
               </a>
             ))}
           </div>

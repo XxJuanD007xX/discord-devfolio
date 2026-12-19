@@ -4,24 +4,70 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>Juan Diego Sierra Moreno | Discord Dev Portfolio</title>
-    <meta name="description" content="Portfolio de desarrollo Full Stack inspirado en el diseño de Discord. Explora proyectos, experiencia, herramientas y hobbies de Juan Diego." />
+    <meta
+      name="description"
+      content="Portfolio de desarrollo Full Stack inspirado en el diseño de Discord. Explora proyectos, experiencia, herramientas y hobbies de Juan Diego."
+    />
     <meta name="author" content="Juan Diego Sierra Moreno" />
-    <meta name="theme-color" content="#5865F2" />
+    <meta name="theme-color" content="#1e1f22" />
 
-    <!-- Google Fonts Preconnect & Preload -->
+    <!-- Anti-FOUC: aplica la paleta guardada en localStorage antes del primer pintado -->
+    <script>
+      (function () {
+        try {
+          var id = localStorage.getItem('portfolio-palette');
+          var surfaces = {
+            magenta: ['#1e1f22', '#2b2d31', '#232428', '#dbdee1', '#949ba4', '#3f4147', '330 82% 54%', '0 0% 100%'],
+            blurple: ['#1a1b2e', '#252740', '#1e2035', '#e3e6f8', '#9a9fd1', '#3a3d5c', '235 86% 62%', '0 0% 100%'],
+            emerald: ['#16201c', '#20302b', '#1a2723', '#d9eee6', '#8eb8a8', '#324d43', '162 72% 42%', '165 40% 6%'],
+            ocean: ['#121b21', '#1b2b36', '#16232b', '#d6edf5', '#84b4c7', '#2c4857', '195 92% 52%', '205 55% 8%'],
+            cyberpunk: ['#1c1220', '#2b1b32', '#231528', '#f4eaf9', '#c09ad0', '#4e2b5a', '50 98% 54%', '285 45% 9%'],
+            crimson: ['#201214', '#331c20', '#291619', '#f9eaec', '#cc98a0', '#562a31', '348 84% 55%', '0 0% 100%'],
+            midnight: ['#141626', '#1f233b', '#191c30', '#e4e7f9', '#949bc4', '#353a61', '262 86% 64%', '0 0% 100%'],
+            mint: ['#14211f', '#1d322f', '#182926', '#e3f6f2', '#8cc7bc', '#2e514b', '158 72% 52%', '165 45% 7%'],
+            solar: ['#211a12', '#33281c', '#292016', '#f9f0e1', '#cbb28e', '#56432d', '26 95% 54%', '25 50% 8%']
+          };
+          var p = surfaces[id];
+          if (p) {
+            var r = document.documentElement.style;
+            r.setProperty('--bg-main', p[0]);
+            r.setProperty('--bg-secondary', p[1]);
+            r.setProperty('--bg-tertiary', p[2]);
+            r.setProperty('--fg-main', p[3]);
+            r.setProperty('--fg-muted', p[4]);
+            r.setProperty('--border-palette', p[5]);
+            r.setProperty('--primary', p[6]);
+            r.setProperty('--primary-foreground', p[7]);
+            var meta = document.querySelector('meta[name="theme-color"]');
+            if (meta) meta.setAttribute('content', p[0]);
+          }
+        } catch (e) {}
+      })();
+    </script>
+
+    <!-- Google Fonts Preconnect -->
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet" />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;600;700&display=swap"
+      rel="stylesheet"
+    />
 
     <!-- Open Graph / Social Media -->
     <meta property="og:title" content="Juan Diego Sierra Moreno | Discord Dev Portfolio" />
-    <meta property="og:description" content="Portfolio Full Stack inspirado en Discord con experiencias interactivas, paletas de colores y animaciones." />
+    <meta
+      property="og:description"
+      content="Portfolio Full Stack inspirado en Discord con experiencias interactivas, paletas de colores y animaciones."
+    />
     <meta property="og:type" content="website" />
 
     <!-- Twitter -->
     <meta name="twitter:card" content="summary_large_image" />
     <meta name="twitter:title" content="Juan Diego | Full Stack Developer" />
-    <meta name="twitter:description" content="Portfolio de desarrollo Full Stack inspirado en el diseño de Discord." />
+    <meta
+      name="twitter:description"
+      content="Portfolio de desarrollo Full Stack inspirado en el diseño de Discord."
+    />
   </head>
 
   <body>
